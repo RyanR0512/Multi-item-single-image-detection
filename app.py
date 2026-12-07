@@ -128,6 +128,12 @@ def get_ai_model():
     return model
 
 
+def crop_area(det):
+    """Pixel area of a detection's crop (0 if the crop is missing)."""
+    crop = det.get("crop_img")
+    return crop.width * crop.height if crop is not None else 0
+
+
 def render_ai_summary(title, result):
     ai_like = result.get("ai_like", False)
     score = result.get("score", 0.0)
@@ -250,7 +256,11 @@ with col_right:
             st.error(f"Error during detection: {e}")
 
     if "detections" in st.session_state and st.session_state["detections"] is not None:
-        detections = st.session_state["detections"]
+        # Sort: largest crops first, ties broken by highest YOLO confidence
+        detections = sorted(
+            st.session_state["detections"],
+            key=lambda d: (-crop_area(d), -d["score"]),
+        )
         annotated_img = st.session_state["annotated_img"]
         zip_buf = st.session_state["zip_buf"]
         full_image_ai = st.session_state.get(
