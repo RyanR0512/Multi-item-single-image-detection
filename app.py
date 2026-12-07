@@ -134,6 +134,14 @@ def crop_area(det):
     return crop.width * crop.height if crop is not None else 0
 
 
+def size_text(det):
+    """e.g. '412x388 px (159,856 px2)' or 'n/a' if there is no crop."""
+    crop = det.get("crop_img")
+    if crop is None:
+        return "n/a"
+    return f"{crop.width}x{crop.height} px ({crop.width * crop.height:,} px²)"
+
+
 def render_ai_summary(title, result):
     ai_like = result.get("ai_like", False)
     score = result.get("score", 0.0)
@@ -298,12 +306,12 @@ with col_right:
             unsafe_allow_html=True,
         )
 
-        st.markdown('<div class="card-title">Detection Breakdown</div>', unsafe_allow_html=True)
+        st.markdown('<div class="card-title">Detection Breakdown (largest crop first)</div>', unsafe_allow_html=True)
 
         if not detections:
             st.info("No objects detected above the confidence threshold. Try lowering it in the sidebar.")
         else:
-            for det in detections:
+            for rank, det in enumerate(detections, start=1):
                 ai_like = det.get("ai_like", False)
                 ai_score = det.get("ai_score", 0.0)
                 yolo_conf = det["score"]
@@ -317,7 +325,8 @@ with col_right:
                     f"""
                 <div class="det-row {row_cls}">
                     <div>
-                        <div class="det-label">#{det['index'] + 1} {det['class_name']}</div>
+                        <div class="det-label">{rank}. #{det['index'] + 1} {det['class_name']}</div>
+                        <div class="det-scores">SIZE: {size_text(det)}</div>
                         <div class="det-scores">
                             YOLO: {yolo_conf:.2f} &nbsp;|&nbsp; AI score: {ai_score:.2f}
                             <span class="mini-score-bar">
@@ -334,14 +343,19 @@ with col_right:
             crops = [d for d in detections if d.get("crop_img") is not None]
             if crops:
                 st.markdown('<hr class="divider">', unsafe_allow_html=True)
-                st.markdown('<div class="card-title">Cropped Detections</div>', unsafe_allow_html=True)
+                st.markdown('<div class="card-title">Cropped Detections (largest crop first)</div>', unsafe_allow_html=True)
                 cols = st.columns(min(len(crops), 4))
                 for i, det in enumerate(crops):
+                    crop_rank = i + 1
                     color_label = "AI" if det["ai_like"] else "Real"
                     with cols[i % 4]:
                         st.image(
                             det["crop_img"],
-                            caption=f"#{det['index'] + 1} {det['class_name']}\n{color_label} ({det['ai_score']:.2f})",
+                            caption=(
+                                f"**{crop_rank}.** #{det['index'] + 1} {det['class_name']}  \n"
+                                f"{size_text(det)}  \n"
+                                f"{color_label} ({det['ai_score']:.2f}) | YOLO {det['score']:.2f}"
+                            ),
                             use_container_width=True,
                         )
 
