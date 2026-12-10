@@ -11,4 +11,7 @@ dependencies = [
     "Pillow",
     "requests",
     "ultralytics",
+    "pandas",
+    "matplotlib",
+    "scikit-learn",
 ]
