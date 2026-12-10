@@ -8,3 +8,6 @@ Pillow
 requests
 ultralytics
 opencv-python-headless
+pandas
+matplotlib
+scikit-learn
